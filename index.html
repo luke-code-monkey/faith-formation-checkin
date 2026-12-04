@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faith Formation Check-In & Label Printer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@700&family=Fredoka:wght@600;700&family=Merriweather:wght@700;900&family=Oswald:wght@600;700&family=Roboto+Mono:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mmote/niimbluelib@0.49.1/dist/umd/niimbluelib.min.js"></script>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-title">
+      <h1>Faith Formation Check-In</h1>
+      <p>Instant Student Name Tag Printer &amp; Attendance Tracker</p>
+    </div>
+    <div class="status-group">
+      <div id="attendanceBadge" class="status-badge attendance">
+        <span class="status-dot"></span>
+        <span id="attendanceText">Checked In: 0 / 2</span>
+      </div>
+      <div id="rosterBadge" class="status-badge roster-sample">
+        <span class="status-dot"></span>
+        <span id="rosterText">Roster: Sample Data (2 students)</span>
+      </div>
+      <div id="statusBadge" class="status-badge disconnected">
+        <span class="status-dot"></span>
+        <span id="statusText">Printer Disconnected</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="action-panel">
+    <button id="btnConnect" class="btn">🔌 Connect NIIMBOT B1</button>
+    <button id="btnSyncSharePoint" class="btn btn-sync">☁️ Sync SharePoint Roster</button>
+    <button id="btnLoadRoster" class="btn btn-secondary">📁 Load Local File</button>
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,text/csv" style="display:none">
+    <button id="btnWalkIn" class="btn btn-walkin">➕ Walk-In Visitor</button>
+
+    <label class="control-chip">
+      <span>Sticker:</span>
+      <select id="sizeSelect">
+        <optgroup label="Small Stickers">
+          <option value="50x30">50×30 mm (Small - Included)</option>
+          <option value="40x30">40×30 mm (Small)</option>
+          <option value="40x20">40×20 mm (Mini)</option>
+          <option value="30x20">30×20 mm (Extra Small)</option>
+        </optgroup>
+        <optgroup label="Large Name Tag Stickers">
+          <option value="50x50">50×50 mm (Square)</option>
+          <option value="50x70-land">50×70 mm (Large Landscape)</option>
+          <option value="50x80-land">50×80 mm (XL Landscape)</option>
+        </optgroup>
+        <option value="custom">Custom Size (mm)...</option>
+      </select>
+    </label>
+
+    <label class="control-chip">
+      <span>Font:</span>
+      <select id="fontSelect">
+        <option value="Arial, Helvetica, sans-serif">Arial (Clean Sans)</option>
+        <option value="'Times New Roman', 'Merriweather', Georgia, serif">Times New Roman (Classic Serif)</option>
+        <option value="'Atkinson Hyperlegible', Verdana, Geneva, sans-serif">Verdana / Hyperlegible (Easy Read)</option>
+        <option value="'Oswald', 'Arial Narrow', sans-serif">Oswald (Tall &amp; Bold)</option>
+        <option value="'Fredoka', 'Trebuchet MS', sans-serif">Fredoka (Friendly Rounded)</option>
+        <option value="'Courier New', 'Roboto Mono', monospace">Courier (Monospace)</option>
+      </select>
+    </label>
+
+    <label class="control-chip">
+      <span>Text Size:</span>
+      <select id="fontScaleSelect">
+        <option value="1.15">Extra Large</option>
+        <option value="1" selected>Auto (Max Fit)</option>
+        <option value="0.85">Medium</option>
+        <option value="0.72">Compact</option>
+      </select>
+    </label>
+
+    <label class="control-chip" id="sheetChip" style="display:none;">
+      <span>Sheet:</span>
+      <select id="sheetSelect"></select>
+    </label>
+
+    <label class="control-chip" id="groupColChip" style="display:none;">
+      <span>Group Column:</span>
+      <select id="groupColSelect"></select>
+    </label>
+
+    <label class="control-chip" style="cursor:pointer;">
+      <input type="checkbox" id="headerToggle">
+      <span>Show Header</span>
+    </label>
+  </div>
+
+  <div class="attendance-bar">
+    <span class="attendance-bar-title" id="attendanceSummary">Session Attendance: 0 present, 2 not yet checked in</span>
+    <button id="btnViewCheckedIn" class="btn btn-outline">✅ View Checked-In (0)</button>
+    <button id="btnExportXLSX" class="btn btn-export-xlsx">📊 Export Attendance Worksheet (.xlsx)</button>
+    <button id="btnExportCSV" class="btn btn-export">📥 Export CSV</button>
+    <button id="btnResetAttendance" class="btn btn-danger-outline">↺ Reset</button>
+  </div>
+
+  <section id="walkInPanel" class="walkin-panel">
+    <div class="walkin-fields">
+      <h3>Add Walk-In Student / Visitor</h3>
+      <div class="walkin-inputs">
+        <input type="text" id="walkInFirst" placeholder="First Name (required)">
+        <input type="text" id="walkInLast" placeholder="Last Name">
+        <input type="text" id="walkInGroup" list="groupSuggestions" placeholder="Small Group (e.g. 8B, 6C)">
+        <datalist id="groupSuggestions"></datalist>
+      </div>
+      <div class="walkin-actions">
+        <button id="btnWalkInPrint" class="btn btn-print">🖨️ Add, Print &amp; Check In</button>
+        <button id="btnWalkInAdd" class="btn btn-secondary">✓ Add &amp; Check In Only</button>
+        <button id="btnWalkInCancel" class="btn btn-outline">Cancel</button>
+      </div>
+    </div>
+    <div class="walkin-preview-wrap">
+      <span class="walkin-preview-label">Live Label Preview</span>
+      <canvas id="walkInPreview" class="preview-canvas"></canvas>
+    </div>
+  </section>
+
+  <div id="customSizeBar" class="custom-size-bar">
+    <span>Custom Sticker Size:</span>
+    <label>Width (mm): <input type="number" id="customW" value="40" min="20" max="100"></label>
+    <label>Height (mm): <input type="number" id="customH" value="20" min="12" max="100"></label>
+    <label style="cursor:pointer;">
+      <input type="checkbox" id="customLand"> Rotate 90° (Landscape)
+    </label>
+  </div>
+
+  <div id="logBar" class="log-bar">Status: Ready. Connect your NIIMBOT B1 or sync your SharePoint roster to begin.</div>
+
+  <div class="search-row">
+    <div class="search-wrapper">
+      <input type="text" id="searchInput" class="search-input" placeholder="Type student first name...">
+      <button id="clearBtn" class="clear-btn">✕</button>
+    </div>
+    <select id="groupFilter" class="group-filter" aria-label="Filter by Small Group">
+      <option value="">All Small Groups</option>
+    </select>
+  </div>
+
+  <main id="studentGrid" class="student-grid"></main>
+  <canvas id="labelCanvas" width="384" height="240"></canvas>
+
+  <!-- Load modules in dependency order -->
+  <script src="js/renderer.js"></script>
+  <script src="js/printer.js"></script>
+  <script src="js/roster.js"></script>
+  <script src="js/walkin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
