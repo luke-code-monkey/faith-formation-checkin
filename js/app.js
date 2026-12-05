@@ -14,6 +14,7 @@
     sheetSelect: document.getElementById('sheetSelect'),
     groupColChip: document.getElementById('groupColChip'),
     groupColSelect: document.getElementById('groupColSelect'),
+    adventSelect: document.getElementById('adventSelect'),
     headerToggle: document.getElementById('headerToggle'),
     customSizeBar: document.getElementById('customSizeBar'),
     customW: document.getElementById('customW'),
@@ -52,6 +53,7 @@
       preset,
       fontFamily: els.fontSelect.value,
       fontScale: Number(els.fontScaleSelect.value) || 1,
+      adventCandles: Number(els.adventSelect.value) || 0,
       showHeader: els.headerToggle.checked
     };
   }
@@ -284,11 +286,13 @@
     const font = localStorage.getItem('ff_label_font');
     const scale = localStorage.getItem('ff_label_font_scale');
     const size = localStorage.getItem('ff_label_size');
+    const advent = localStorage.getItem('ff_advent_candles');
     const header = localStorage.getItem('ff_show_header');
 
     if (font && Array.from(els.fontSelect.options).some(o => o.value === font)) els.fontSelect.value = font;
     if (scale && Array.from(els.fontScaleSelect.options).some(o => o.value === scale)) els.fontScaleSelect.value = scale;
     if (size && (LabelRenderer.PRESETS[size] || size === 'custom')) els.sizeSelect.value = size;
+    if (advent !== null && Array.from(els.adventSelect.options).some(o => o.value === advent)) els.adventSelect.value = advent;
     if (header !== null) els.headerToggle.checked = header === 'true';
     els.customSizeBar.classList.toggle('visible', els.sizeSelect.value === 'custom');
   }
@@ -298,6 +302,7 @@
     localStorage.setItem('ff_label_font', els.fontSelect.value);
     localStorage.setItem('ff_label_font_scale', els.fontScaleSelect.value);
     localStorage.setItem('ff_label_size', els.sizeSelect.value);
+    localStorage.setItem('ff_advent_candles', els.adventSelect.value);
     localStorage.setItem('ff_show_header', els.headerToggle.checked);
     await ensureSelectedFontLoaded();
     renderStudents();
@@ -356,7 +361,7 @@
     renderStudents();
   };
 
-  [els.sizeSelect, els.fontSelect, els.fontScaleSelect, els.headerToggle, els.customW, els.customH, els.customLand]
+  [els.sizeSelect, els.fontSelect, els.fontScaleSelect, els.adventSelect, els.headerToggle, els.customW, els.customH, els.customLand]
     .forEach(el => el.addEventListener('change', onSettingsChange));
   [els.customW, els.customH].forEach(el => el.addEventListener('input', onSettingsChange));
 
